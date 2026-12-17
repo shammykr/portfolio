@@ -1,0 +1,379 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import LeetCode from '../components/LeetCode.astro';
+import Experience from '../components/Experience.astro';
+import { profile, now, skills, education, publications } from '../data/site';
+import { getArchive, getFeatured } from '../lib/projects';
+import { withBase } from '../lib/url';
+
+const featured = await getFeatured();
+const archive = await getArchive();
+const publicRepos = archive.filter((a) => a.url).length;
+const languages = new Set(archive.map((a) => a.language).filter(Boolean)).size;
+---
+
+<Base>
+  <section class="hero container" aria-labelledby="hero-name">
+    <div class="hero-text">
+      <p class="eyebrow">{profile.badge}</p>
+      <h1 id="hero-name">{profile.name}</h1>
+      <p class="role">{profile.role}</p>
+      <p class="tagline">{profile.tagline}</p>
+      <div class="hero-actions">
+        <a class="btn primary" href={withBase(profile.resume)} download>
+          <Icon name="file" size={16} /> Download resume
+        </a>
+        <a class="btn" href={`mailto:${profile.email}`}><Icon name="mail" size={16} /> Email</a>
+        <a class="btn" href={profile.linkedin} rel="noopener"><Icon name="linkedin" size={16} /> LinkedIn</a>
+        <a class="btn" href={profile.github} rel="noopener"><Icon name="github" size={16} /> GitHub</a>
+      </div>
+      <p class="meta"><Icon name="pin" size={14} /> {profile.location}</p>
+    </div>
+    <div class="hero-side">
+      <img
+        src={withBase(profile.avatar)}
+        alt={`Portrait of ${profile.name}`}
+        class="avatar"
+        width="220"
+        height="220"
+        fetchpriority="high"
+      />
+      <dl class="quick card">
+        <div><dt>Years in industry</dt><dd>4+</dd></div>
+        <div><dt>Public projects</dt><dd>{publicRepos}</dd></div>
+        <div><dt>Languages used</dt><dd>{languages}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="container now-wrap" aria-labelledby="now-title">
+    <div class="now card reveal">
+      <h2 id="now-title" class="eyebrow">Now <span class="now-date">updated {now.updated}</span></h2>
+      <ul>
+        {now.items.map((i) => <li>{i}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section id="work" class="block container" aria-labelledby="work-title">
+    <p class="eyebrow">Selected work</p>
+    <h2 id="work-title" class="section-title">Featured projects</h2>
+    <p class="section-lead">
+      Eight projects that show the range: production web, ML systems, distributed infrastructure and low-level storage.
+      Each has a write-up covering the problem, the design decisions and measured results.
+    </p>
+    <div class="grid-featured">
+      {featured.map((p) => <ProjectCard project={p} />)}
+    </div>
+    <div class="more">
+      <a class="btn" href={withBase('projects/')}>
+        Browse all {archive.length} projects <Icon name="arrow" size={16} />
+      </a>
+    </div>
+  </section>
+
+  <section id="experience" class="block container" aria-labelledby="exp-title">
+    <p class="eyebrow">Career</p>
+    <h2 id="exp-title" class="section-title">Professional experience</h2>
+    <Experience />
+  </section>
+
+  <section id="skills" class="block container" aria-labelledby="skills-title">
+    <p class="eyebrow">Toolbox</p>
+    <h2 id="skills-title" class="section-title">Technical expertise</h2>
+    <div class="bento">
+      {
+        skills.map((group) => (
+          <div class="card skill reveal">
+            <h3>{group.title}</h3>
+            <ul class="tags">
+              {group.items.map((s) => (
+                <li class="tag">{s}</li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+      <LeetCode />
+    </div>
+  </section>
+
+  <section id="education" class="block container" aria-labelledby="edu-title">
+    <div class="two-col">
+      <div>
+        <p class="eyebrow">Education</p>
+        <h2 id="edu-title" class="section-title">Degrees</h2>
+        <div class="card list reveal">
+          {
+            education.map((e) => (
+              <div class="row">
+                <div>
+                  <h3>{e.school}</h3>
+                  <p>
+                    {e.degree} <span class="sep">|</span> <strong>{e.grade}</strong>
+                  </p>
+                </div>
+                <div class="row-side">
+                  <span class="date">{e.dates}</span>
+                  {e.link && (
+                    <a href={e.link.href} rel="noopener" class="small-link">
+                      {e.link.label} <Icon name="external" size={12} />
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <div>
+        <p class="eyebrow">Research</p>
+        <h2 class="section-title">Publication</h2>
+        <div class="card list reveal">
+          {
+            publications.map((p) => (
+              <div class="row pub">
+                <div>
+                  <h3>
+                    <a href={p.href} rel="noopener">
+                      {p.title}
+                    </a>
+                  </h3>
+                  <p>{p.venue}</p>
+                  <ul class="tags">
+                    {p.tags.map((t) => (
+                      <li class="tag">{t}</li>
+                    ))}
+                  </ul>
+                </div>
+                <span class="date">{p.date}</span>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 48px;
+    align-items: center;
+    padding-block: 72px 40px;
+  }
+  h1 {
+    font-size: clamp(2.6rem, 6vw, 4.2rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    background: linear-gradient(120deg, var(--text) 30%, var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .role {
+    font-size: 1.25rem;
+    color: var(--text-dim);
+    margin: 6px 0 18px;
+    font-weight: 500;
+  }
+  .tagline {
+    font-size: 1.08rem;
+    max-width: 58ch;
+    color: var(--text-dim);
+    margin: 0 0 26px;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-faint);
+    font-size: 0.9rem;
+    margin: 18px 0 0;
+  }
+  .hero-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+  }
+  .avatar {
+    width: 220px;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid var(--border-strong);
+    box-shadow: 0 0 0 8px var(--accent-soft);
+  }
+  .quick {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 12px 8px;
+  }
+  .quick div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .quick dd {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .quick dt {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-align: center;
+  }
+  .now {
+    padding: 22px 26px;
+  }
+  .now h2 {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+  }
+  .now-date {
+    color: var(--text-faint);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .now ul {
+    margin: 4px 0 0;
+    padding-left: 1.1em;
+    color: var(--text-dim);
+    display: grid;
+    gap: 4px;
+  }
+  .grid-featured {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .more {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+  }
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .skill {
+    padding: 22px;
+  }
+  .skill h3 {
+    font-size: 1rem;
+    margin-bottom: 12px;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 32px;
+  }
+  .list {
+    padding: 6px 22px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child {
+    border-bottom: 0;
+  }
+  .row h3 {
+    font-size: 1rem;
+  }
+  .row p {
+    margin: 4px 0 8px;
+    color: var(--text-dim);
+    font-size: 0.92rem;
+  }
+  .row-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .sep {
+    color: var(--text-faint);
+  }
+  .date {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    white-space: nowrap;
+  }
+  .small-link {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 0.82rem;
+  }
+  @media (max-width: 900px) {
+    .grid-featured {
+      grid-template-columns: 1fr;
+    }
+    .bento {
+      grid-template-columns: 1fr 1fr;
+    }
+    .two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 760px) {
+    .hero {
+      grid-template-columns: 1fr;
+      padding-top: 40px;
+    }
+    .hero-side {
+      order: -1;
+      flex-direction: row;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .avatar {
+      width: 96px;
+      height: 96px;
+      flex: none;
+    }
+    .quick {
+      flex: 1;
+      justify-content: space-around;
+      padding: 10px 4px;
+    }
+    .quick div {
+      padding: 0 4px;
+    }
+    .quick dd {
+      font-size: 1.15rem;
+    }
+  }
+  @media (max-width: 560px) {
+    .bento {
+      grid-template-columns: 1fr;
+    }
+    .row {
+      flex-direction: column;
+    }
+    .row-side {
+      align-items: flex-start;
+    }
+  }
+</style>

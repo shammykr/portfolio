@@ -1,0 +1,227 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getFeatured, type Featured } from '../../lib/projects';
+import { withBase } from '../../lib/url';
+import { profile } from '../../data/site';
+
+export async function getStaticPaths() {
+  const all = await getFeatured();
+  return all.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, prev: all[i - 1] ?? null, next: all[i + 1] ?? null },
+  }));
+}
+
+interface Props {
+  project: Featured;
+  prev: Featured | null;
+  next: Featured | null;
+}
+const { project, prev, next } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+const statusLabel = { shipped: null, 'in-progress': 'In progress', 'in-production': 'In production' }[d.status];
+---
+
+<Base title={`${d.title} | Shammy Kumar`} description={d.summary} og={project.id}>
+  <article class="container study">
+    <a href={withBase('#work')} class="back"><Icon name="back" size={14} /> All featured work</a>
+    <header class="study-head">
+      <p class="eyebrow">Case study</p>
+      <h1>{d.title}</h1>
+      <p class="lead">{d.summary}</p>
+      <div class="head-meta">
+        {statusLabel && <span class={`badge ${d.status}`}>{statusLabel}</span>}
+        {d.role && <span>{d.role}</span>}
+        {d.period && <span>{d.period}</span>}
+      </div>
+      <div class="head-actions">
+        {
+          d.repo && (
+            <a class="btn" href={`${profile.github}/${d.repo}`} rel="noopener">
+              <Icon name="github" size={16} /> Source code
+            </a>
+          )
+        }
+        {
+          d.demo && (
+            <a class="btn primary" href={d.demo} rel="noopener">
+              <Icon name="external" size={16} /> Live demo
+            </a>
+          )
+        }
+      </div>
+    </header>
+
+    <dl class="highlights">
+      {
+        d.highlights.map((h) => (
+          <div class="card">
+            <dt>{h.label}</dt>
+            <dd>{h.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <div class="layout">
+      <div class="prose">
+        <Content />
+      </div>
+      <aside class="side card" aria-label="Project details">
+        <h2>Stack</h2>
+        <ul class="tags">
+          {d.stack.map((s) => <li class="tag">{s}</li>)}
+        </ul>
+      </aside>
+    </div>
+
+    <nav class="pager" aria-label="More case studies">
+      {
+        prev ? (
+          <a href={withBase(`projects/${prev.id}/`)} class="card">
+            <span>Previous</span>
+            {prev.data.title}
+          </a>
+        ) : (
+          <span />
+        )
+      }
+      {
+        next ? (
+          <a href={withBase(`projects/${next.id}/`)} class="card next">
+            <span>Next</span>
+            {next.data.title}
+          </a>
+        ) : (
+          <a href={withBase('projects/')} class="card next">
+            <span>Next</span>
+            Browse all projects
+          </a>
+        )
+      }
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .study {
+    padding-top: 48px;
+  }
+  .back {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.88rem;
+    margin-bottom: 24px;
+  }
+  h1 {
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  .lead {
+    font-size: 1.15rem;
+    color: var(--text-dim);
+    max-width: 65ch;
+    margin: 14px 0 16px;
+  }
+  .head-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    color: var(--text-faint);
+    font-size: 0.9rem;
+  }
+  .head-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .highlights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin: 36px 0 12px;
+  }
+  .highlights div {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .highlights dd {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  .highlights dt {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 40px;
+    align-items: start;
+  }
+  .side {
+    position: sticky;
+    top: 100px;
+    padding: 20px;
+    margin-top: 2.2em;
+  }
+  .side h2 {
+    font-size: 0.85rem;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+    margin-bottom: 12px;
+  }
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 56px 0 16px;
+  }
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .pager a:hover {
+    border-color: var(--accent);
+    text-decoration: none;
+  }
+  .pager span {
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    font-weight: 400;
+  }
+  .pager .next {
+    text-align: right;
+  }
+  @media (max-width: 900px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    .side {
+      position: static;
+      order: -1;
+      margin-top: 12px;
+    }
+  }
+  @media (max-width: 560px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

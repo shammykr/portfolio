@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/url';
+---
+
+<Base title="Page not found | Shammy Kumar">
+  <section class="container nf">
+    <p class="eyebrow">404</p>
+    <h1 class="section-title">This page does not exist</h1>
+    <p class="section-lead">The link may be old, or the project may have moved. Try the search, or start from home.</p>
+    <div class="row">
+      <a class="btn primary" href={withBase('')}>Go home</a>
+      <a class="btn" href={withBase('projects/')}>All projects</a>
+      <button class="btn" type="button" data-open-palette>Search</button>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    padding-block: 120px;
+    text-align: center;
+  }
+  .nf .section-lead {
+    margin-inline: auto;
+  }
+  .row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+</style>

@@ -1,0 +1,166 @@
+---
+// LeetCode stats, rendered at build time from src/data/generated/leetcode.json.
+// The deploy workflow rebuilds the site daily, so these stay current without any
+// client-side request and without bot commits to the repository.
+import Icon from './Icon.astro';
+import lc from '../data/generated/leetcode.json';
+import { profile } from '../data/site';
+import { formatMonth } from '../lib/text';
+
+const r = 52;
+const circumference = 2 * Math.PI * r;
+const fraction = lc.totals.all ? lc.solved.all / lc.totals.all : 0;
+const offset = circumference * (1 - fraction);
+const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : '0%');
+
+const rows = [
+  { label: 'Easy', key: 'easy', cls: 'easy' },
+  { label: 'Medium', key: 'medium', cls: 'medium' },
+  { label: 'Hard', key: 'hard', cls: 'hard' },
+] as const;
+---
+
+<div class="card lc reveal">
+  <div class="lc-head">
+    <h3><Icon name="code" size={16} /> LeetCode</h3>
+    <a href={profile.leetcode} rel="noopener" class="lc-link">Profile <Icon name="external" size={12} /></a>
+  </div>
+  <div class="lc-body">
+    <div class="ring" role="img" aria-label={`${lc.solved.all} of ${lc.totals.all} problems solved`}>
+      <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r={r} fill="none" stroke="var(--border)" stroke-width="8"></circle>
+        <circle
+          cx="60"
+          cy="60"
+          r={r}
+          fill="none"
+          stroke="var(--accent)"
+          stroke-width="8"
+          stroke-linecap="round"
+          stroke-dasharray={circumference.toFixed(2)}
+          stroke-dashoffset={offset.toFixed(2)}
+          transform="rotate(-90 60 60)"></circle>
+      </svg>
+      <div class="ring-label">
+        <span class="big">{lc.solved.all}</span>
+        <span class="small">solved</span>
+      </div>
+    </div>
+    <ul class="bars">
+      {
+        rows.map((row) => (
+          <li>
+            <div class="bar-head">
+              <span>{row.label}</span>
+              <span class="num">
+                {lc.solved[row.key]}
+                <span class="of"> / {lc.totals[row.key]}</span>
+              </span>
+            </div>
+            <div class="bar">
+              <div class={`fill ${row.cls}`} style={`width:${pct(lc.solved[row.key], lc.totals[row.key])}`} />
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <p class="lc-foot">Updated {formatMonth(lc.fetchedAt)}</p>
+</div>
+
+<style>
+  .lc {
+    padding: 22px;
+    grid-column: span 1;
+  }
+  .lc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .lc-head h3 {
+    font-size: 1rem;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .lc-link {
+    font-size: 0.82rem;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .lc-body {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+  .ring {
+    position: relative;
+    flex: none;
+  }
+  .ring-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .big {
+    font-size: 1.6rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .small {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+  .bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
+    display: grid;
+    gap: 10px;
+  }
+  .bar-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+  }
+  .num {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .of {
+    color: var(--text-faint);
+    font-weight: 400;
+  }
+  .bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .fill {
+    height: 100%;
+    border-radius: inherit;
+  }
+  .easy {
+    background: #22c55e;
+  }
+  .medium {
+    background: #eab308;
+  }
+  .hard {
+    background: #ef4444;
+  }
+  .lc-foot {
+    margin: 14px 0 0;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+  }
+</style>

@@ -1,0 +1,167 @@
+---
+import Icon from './Icon.astro';
+import { withBase } from '../lib/url';
+import { profile } from '../data/site';
+
+const home = withBase('');
+const links = [
+  { href: `${home}#work`, label: 'Work' },
+  { href: `${home}#experience`, label: 'Experience' },
+  { href: `${home}#skills`, label: 'Skills' },
+  { href: withBase('projects/'), label: 'All projects' },
+];
+---
+
+<header class="nav-wrap">
+  <nav class="nav card container" aria-label="Main">
+    <a href={home} class="brand">
+      <span class="brand-mark" aria-hidden="true">SK</span>
+      <span class="brand-name">{profile.name}</span>
+    </a>
+    <ul class="links">
+      {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+    </ul>
+    <div class="actions">
+      <button class="icon-btn palette-trigger" type="button" data-open-palette aria-label="⌘K Search the site">
+        <Icon name="search" size={16} />
+        <kbd class="kbd-hint" aria-hidden="true">⌘K</kbd>
+      </button>
+      <button class="icon-btn" type="button" id="theme-toggle" aria-label="Switch to light theme">
+        <span class="when-dark"><Icon name="sun" size={16} /></span>
+        <span class="when-light"><Icon name="moon" size={16} /></span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<style>
+  .nav-wrap {
+    position: sticky;
+    top: 12px;
+    z-index: 50;
+    padding-top: 12px;
+    transition: transform 0.35s ease;
+  }
+  .nav-wrap.hidden {
+    transform: translateY(-120%);
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 10px 8px 14px;
+    border-radius: 999px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .brand-mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  .links {
+    display: flex;
+    gap: 4px;
+    list-style: none;
+    margin: 0 auto;
+    padding: 0;
+  }
+  .links a {
+    display: block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .links a:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+    text-decoration: none;
+  }
+  .actions {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    min-width: 34px;
+    justify-content: center;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  :global([data-theme='light']) .when-dark,
+  :global(:root:not([data-theme='light'])) .when-light {
+    display: none;
+  }
+  .when-dark,
+  .when-light {
+    display: inline-flex;
+  }
+  @media (max-width: 760px) {
+    .links {
+      display: none;
+    }
+    .brand-name {
+      font-size: 0.95rem;
+    }
+    .kbd-hint {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  // Theme toggle. The initial theme is set by an inline script in Base.astro to avoid a flash.
+  const toggle = document.getElementById('theme-toggle')!;
+  const sync = () => {
+    const light = document.documentElement.dataset.theme === 'light';
+    toggle.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+  };
+  sync();
+  toggle.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    sync();
+  });
+  document.addEventListener('theme:toggle', () => toggle.click());
+
+  // Hide the nav while scrolling down, show it when scrolling up.
+  const wrap = document.querySelector('.nav-wrap')!;
+  let last = window.scrollY;
+  window.addEventListener(
+    'scroll',
+    () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 40) return;
+      wrap.classList.toggle('hidden', y > last && y > 120 && !wrap.contains(document.activeElement));
+      last = y;
+    },
+    { passive: true },
+  );
+</script>

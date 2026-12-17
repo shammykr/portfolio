@@ -1,0 +1,154 @@
+---
+import Icon from './Icon.astro';
+import type { Featured } from '../lib/projects';
+import { withBase } from '../lib/url';
+import { profile } from '../data/site';
+
+interface Props {
+  project: Featured;
+}
+const { project } = Astro.props;
+const d = project.data;
+const href = withBase(`projects/${project.id}/`);
+---
+
+<article class="pcard card reveal">
+  <div class="top">
+    <h3><a href={href} class="stretched">{d.title}</a></h3>
+    {d.status === 'in-production' && <span class="badge in-production">In production</span>}
+    {d.status === 'in-progress' && <span class="badge in-progress">In progress</span>}
+  </div>
+  <p class="summary">{d.summary}</p>
+  <dl class="stats">
+    {
+      d.highlights.map((h) => (
+        <div>
+          <dt>{h.label}</dt>
+          <dd>{h.value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+  <ul class="tags">
+    {d.stack.slice(0, 5).map((s) => <li class="tag">{s}</li>)}
+  </ul>
+  <div class="foot">
+    <span class="read">Read case study <Icon name="arrow" size={14} /></span>
+    <span class="ext">
+      {
+        d.repo && (
+          <a href={`${profile.github}/${d.repo}`} rel="noopener" aria-label={`${d.title} source on GitHub`}>
+            <Icon name="github" size={18} />
+          </a>
+        )
+      }
+      {
+        d.demo && (
+          <a href={d.demo} rel="noopener" aria-label={`${d.title} live demo`}>
+            <Icon name="external" size={18} />
+          </a>
+        )
+      }
+    </span>
+  </div>
+</article>
+
+<style>
+  .pcard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+    transition:
+      border-color 0.25s,
+      transform 0.25s;
+  }
+  .pcard:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-3px);
+  }
+  .top {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  h3 {
+    font-size: 1.15rem;
+  }
+  h3 a {
+    color: var(--text);
+  }
+  /* Whole card is clickable, while inner links stay usable. */
+  .stretched::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .summary {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 0.94rem;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 4px 0 0;
+  }
+  .stats div {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .stats dd {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats dt {
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    line-height: 1.3;
+  }
+  .foot {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 6px;
+  }
+  .read {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--accent);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .ext {
+    display: flex;
+    gap: 12px;
+  }
+  .ext a {
+    position: relative;
+    z-index: 1;
+    color: var(--text-dim);
+    display: inline-flex;
+    padding: 4px;
+  }
+  .ext a:hover {
+    color: var(--text);
+  }
+  @media (max-width: 520px) {
+    .stats {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>

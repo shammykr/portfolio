@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://shammykr.github.io/portfolio/sitemap-index.xml
