@@ -63,8 +63,6 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem('theme', nextTheme);
         icon.className = nextTheme === 'light' ? 'fas fa-sun' : 'fas fa-moon';
 
-        // RE-INITIALIZE VANTA with new colors
-        initVanta(nextTheme);
     });
     // --- 2. SCROLL REVEAL ANIMATION ---
     const observerOptions = { threshold: 0.1 };
@@ -90,37 +88,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// --- 3. LEETCODE API INTEGRATION ---
-// async function fetchLeetCodeStats(username) {
-//     try {
-//         const response = await fetch(`https://leetcode-stats-api.herokuapp.com/${username}`);
-//         const data = await response.json();
-
-//         if (data.status === 'success') {
-//             // Update Numbers
-//             document.getElementById('lc-total').innerText = data.totalSolved;
-//             document.getElementById('lc-easy').innerText = data.easySolved;
-//             document.getElementById('lc-med').innerText = data.mediumSolved;
-//             document.getElementById('lc-hard').innerText = data.hardSolved;
-
-//             // Update Progress Bars (assuming standard target of 200/300/100 or adjust as needed)
-//             document.getElementById('lc-easy-bar').style.width = `${(data.easySolved / data.totalEasy) * 100}%`;
-//             document.getElementById('lc-med-bar').style.width = `${(data.mediumSolved / data.totalMedium) * 100}%`;
-//             document.getElementById('lc-hard-bar').style.width = `${(data.hardSolved / data.totalHard) * 100}%`;
-
-//             // Update Circular Ring
-//             const circle = document.getElementById('lc-progress-circle');
-//             const circumference = 326.7;
-//             const percent = (data.totalSolved / data.totalQuestions) * 100;
-//             const offset = circumference - (percent / 100 * circumference);
-//             circle.style.strokeDashoffset = offset;
-//         }
-//     } catch (error) {
-//         console.error("LeetCode API fail:", error);
-//     }
-// }
-
-// fetchLeetCodeStats('shammykr');
 updateLeetCode();
 async function updateLeetCode() {
     try {
@@ -129,7 +96,6 @@ async function updateLeetCode() {
         if (!res.ok) throw new Error('Stats file not found');
 
         const data = await res.json();
-        console.log("Data fetched:", data);
 
         // Map data directly to your UI elements
         const solved = data.totalSolved;
@@ -143,12 +109,12 @@ async function updateLeetCode() {
         document.getElementById('lc-med').innerText = med;
         document.getElementById('lc-hard').innerText = hard;
 
-        // Update Circular Ring (Circumference is 2 * PI * 42 approx 264)
+        // Update Circular Ring. The circle has r=52, so its circumference is 2 * PI * 52.
         const ring = document.getElementById('lc-progress-circle');
         if (ring) {
-            const totalQuestions = data.totalQuestions;
-            const fraction = solved / totalQuestions;
-            const offset = 264 - (fraction * 264);
+            const circumference = 2 * Math.PI * ring.r.baseVal.value;
+            const fraction = solved / data.totalQuestions;
+            const offset = circumference - (fraction * circumference);
             ring.style.strokeDashoffset = offset;
         }
 
