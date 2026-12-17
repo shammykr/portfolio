@@ -1,0 +1,199 @@
+---
+// Accessible tabs (WAI-ARIA tabs pattern) with arrow-key navigation.
+// Without JavaScript every panel is shown, one after another.
+import { experience } from '../data/site';
+import { inlineMarkdown } from '../lib/text';
+---
+
+<div class="tabs card reveal">
+  <div class="tablist" role="tablist" aria-label="Employers">
+    {
+      experience.map((job, i) => (
+        <button
+          class="tab"
+          role="tab"
+          id={`tab-${job.id}`}
+          aria-controls={`panel-${job.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          type="button"
+        >
+          {job.company}
+        </button>
+      ))
+    }
+  </div>
+  <div class="panels">
+    {
+      experience.map((job, i) => (
+        <div
+          class="panel"
+          role="tabpanel"
+          id={`panel-${job.id}`}
+          aria-labelledby={`tab-${job.id}`}
+          tabindex="0"
+          data-active={i === 0 ? '' : undefined}
+        >
+          <h3>
+            {job.title} <span class="at">@ {job.company}</span>
+          </h3>
+          <p class="job-meta">
+            <span>{job.dates}</span>
+            <span>{job.location}</span>
+          </p>
+          <ul>
+            {job.points.map((p) => (
+              <li set:html={inlineMarkdown(p)} />
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .tabs {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    overflow: hidden;
+  }
+  .tablist {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border);
+    padding: 12px;
+    gap: 4px;
+  }
+  .tab {
+    text-align: left;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-dim);
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    position: relative;
+  }
+  .tab:hover {
+    color: var(--text);
+    background: var(--accent-soft);
+  }
+  .tab[aria-selected='true'] {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .tab[aria-selected='true']::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .panels {
+    padding: 26px 30px;
+  }
+  .panel + .panel {
+    margin-top: 32px;
+  }
+  :global(html.js) .panel {
+    display: none;
+    margin-top: 0;
+  }
+  :global(html.js) .panel[data-active] {
+    display: block;
+    animation: fade 0.35s ease;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  h3 {
+    font-size: 1.2rem;
+  }
+  .at {
+    color: var(--accent);
+  }
+  .job-meta {
+    display: flex;
+    gap: 16px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--text-faint);
+    margin: 6px 0 14px;
+  }
+  ul {
+    margin: 0;
+    padding-left: 1.1em;
+    display: grid;
+    gap: 10px;
+    color: var(--text-dim);
+  }
+  ul :global(strong) {
+    color: var(--text);
+  }
+  @media (max-width: 760px) {
+    .tabs {
+      grid-template-columns: 1fr;
+    }
+    .tablist {
+      flex-direction: row;
+      overflow-x: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      white-space: nowrap;
+    }
+    .tab[aria-selected='true']::before {
+      left: 14px;
+      right: 14px;
+      top: auto;
+      bottom: 2px;
+      width: auto;
+      height: 2px;
+    }
+    .panels {
+      padding: 20px;
+    }
+  }
+</style>
+
+<script>
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tabs [role="tab"]')];
+  function activate(tab: HTMLButtonElement, focus = true) {
+    tabs.forEach((t) => {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+      const panel = document.getElementById(t.getAttribute('aria-controls')!)!;
+      panel.toggleAttribute('data-active', on);
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => activate(tab, false));
+    tab.addEventListener('keydown', (e) => {
+      const next: Record<string, number> = {
+        ArrowDown: i + 1,
+        ArrowRight: i + 1,
+        ArrowUp: i - 1,
+        ArrowLeft: i - 1,
+        Home: 0,
+        End: tabs.length - 1,
+      };
+      if (e.key in next) {
+        e.preventDefault();
+        activate(tabs[(next[e.key] + tabs.length) % tabs.length]);
+      }
+    });
+  });
+</script>

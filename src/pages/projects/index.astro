@@ -1,0 +1,399 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import { getArchive } from '../../lib/projects';
+import { categories, type Category } from '../../data/catalog';
+import { withBase } from '../../lib/url';
+import { formatMonth, languageColors } from '../../lib/text';
+
+const archive = await getArchive();
+const counts = new Map<Category, number>();
+archive.forEach((a) => a.categories.forEach((c) => counts.set(c, (counts.get(c) ?? 0) + 1)));
+const chips = (Object.keys(categories) as Category[]).filter((c) => counts.get(c));
+const languages = [...new Set(archive.map((a) => a.language).filter(Boolean) as string[])].sort();
+
+// Featured first, then most recently pushed.
+const sorted = [...archive].sort(
+  (a, b) =>
+    Number(!!b.caseStudy) - Number(!!a.caseStudy) ||
+    (b.pushedAt ?? '0').localeCompare(a.pushedAt ?? '0'),
+);
+const statusLabel = { 'in-progress': 'In progress', coursework: 'Coursework', 'in-production': 'In production' };
+---
+
+<Base
+  title="All projects | Shammy Kumar"
+  description={`All ${archive.length} projects by Shammy Kumar, filterable by area and language.`}
+  og="projects"
+>
+  <section class="container head">
+    <a href={withBase('')} class="back"><Icon name="back" size={14} /> Home</a>
+    <p class="eyebrow">Archive</p>
+    <h1 class="section-title">All projects</h1>
+    <p class="section-lead">
+      Everything public, synced from GitHub at build time. Projects with a write-up are marked and listed first.
+    </p>
+  </section>
+
+  <section class="container" aria-label="Project filters">
+    <div class="filters card">
+      <div class="search">
+        <Icon name="search" size={16} />
+        <label for="q" class="sr-only">Search projects</label>
+        <input id="q" type="search" placeholder="Search by name, tech or description" autocomplete="off" />
+      </div>
+      <div class="selects">
+        <label>
+          <span class="sr-only">Language</span>
+          <select id="lang">
+            <option value="">All languages</option>
+            {languages.map((l) => <option value={l}>{l}</option>)}
+          </select>
+        </label>
+        <label>
+          <span class="sr-only">Sort</span>
+          <select id="sort">
+            <option value="featured">Featured first</option>
+            <option value="recent">Recently updated</option>
+            <option value="name">Name</option>
+          </select>
+        </label>
+      </div>
+      <div class="chips" role="group" aria-label="Filter by area">
+        <button type="button" class="chip" data-cat="" aria-pressed="true">All <span>{archive.length}</span></button>
+        {
+          chips.map((c) => (
+            <button type="button" class="chip" data-cat={c} aria-pressed="false">
+              {categories[c]} <span>{counts.get(c)}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <p class="count" id="count" role="status" aria-live="polite">{archive.length} projects</p>
+
+    <ul class="grid" id="grid">
+      {
+        sorted.map((p, i) => (
+          <li
+            class="item card"
+            data-cats={p.categories.join(' ')}
+            data-lang={p.language ?? ''}
+            data-name={p.title.toLowerCase()}
+            data-pushed={p.pushedAt ?? ''}
+            data-order={i}
+            data-search={`${p.title} ${p.id} ${p.description} ${p.language ?? ''} ${p.categories.map((c) => categories[c]).join(' ')}`.toLowerCase()}
+          >
+            <div class="item-top">
+              <h2>
+                {p.caseStudy ? (
+                  <a href={withBase(`projects/${p.caseStudy}/`)}>{p.title}</a>
+                ) : p.url ? (
+                  <a href={p.url} rel="noopener">
+                    {p.title}
+                  </a>
+                ) : (
+                  p.title
+                )}
+              </h2>
+              {p.status && <span class={`badge ${p.status}`}>{statusLabel[p.status]}</span>}
+            </div>
+            <p class="desc">{p.description}</p>
+            <div class="item-foot">
+              <span class="facts">
+                {p.language && (
+                  <span class="fact">
+                    <span class="lang-dot" style={`background:${languageColors[p.language] ?? 'var(--text-faint)'}`} />
+                    {p.language}
+                  </span>
+                )}
+                {p.stars > 0 && (
+                  <span class="fact">
+                    <Icon name="star" size={12} /> {p.stars}
+                  </span>
+                )}
+                {p.pushedAt && <span class="fact">{formatMonth(p.pushedAt)}</span>}
+              </span>
+              <span class="links">
+                {p.caseStudy && (
+                  <a href={withBase(`projects/${p.caseStudy}/`)} class="case">
+                    Case study
+                  </a>
+                )}
+                {p.url && (
+                  <a href={p.url} rel="noopener" aria-label={`${p.title} on GitHub`}>
+                    <Icon name="github" size={16} />
+                  </a>
+                )}
+                {p.homepage && (
+                  <a href={p.homepage} rel="noopener" aria-label={`${p.title} live site`}>
+                    <Icon name="external" size={16} />
+                  </a>
+                )}
+              </span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="empty" id="empty" hidden>No projects match. Try a different search or filter.</p>
+  </section>
+</Base>
+
+<style>
+  .head {
+    padding-top: 48px;
+  }
+  .back {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.88rem;
+    margin-bottom: 20px;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    padding: 16px;
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-faint);
+  }
+  .search:focus-within {
+    border-color: var(--accent);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 0;
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    outline: none;
+  }
+  .selects {
+    display: flex;
+    gap: 10px;
+  }
+  select {
+    font: inherit;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: var(--surface-strong);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 9px 14px;
+  }
+  .chips {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    font: inherit;
+    font-size: 0.85rem;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+  .chip span {
+    color: var(--text-faint);
+    margin-left: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .chip:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .chip[aria-pressed='true'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #00131f;
+  }
+  :global([data-theme='light']) .chip[aria-pressed='true'] {
+    color: #fff;
+  }
+  .chip[aria-pressed='true'] span {
+    color: inherit;
+  }
+  .count {
+    color: var(--text-faint);
+    font-size: 0.88rem;
+    margin: 18px 0 12px;
+  }
+  .grid {
+    list-style: none;
+    margin: 0 0 40px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .item {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 20px;
+  }
+  .item[hidden] {
+    display: none;
+  }
+  .item-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .item h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    word-break: break-word;
+  }
+  .item h2 a {
+    color: var(--text);
+  }
+  .item h2 a:hover {
+    color: var(--accent);
+  }
+  .desc {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 0.88rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .item-foot {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 0.78rem;
+    color: var(--text-faint);
+  }
+  .fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .links a {
+    color: var(--text-dim);
+    display: inline-flex;
+  }
+  .links a:hover {
+    color: var(--text);
+  }
+  .links .case {
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+  .empty {
+    text-align: center;
+    color: var(--text-dim);
+    padding: 40px 0;
+  }
+  @media (max-width: 700px) {
+    .filters {
+      grid-template-columns: 1fr;
+    }
+    .selects select {
+      flex: 1;
+    }
+    .selects {
+      width: 100%;
+    }
+    .selects label {
+      flex: 1;
+      display: flex;
+    }
+  }
+</style>
+
+<script>
+  const q = document.getElementById('q') as HTMLInputElement;
+  const lang = document.getElementById('lang') as HTMLSelectElement;
+  const sort = document.getElementById('sort') as HTMLSelectElement;
+  const grid = document.getElementById('grid')!;
+  const count = document.getElementById('count')!;
+  const empty = document.getElementById('empty')!;
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+  const items = [...grid.querySelectorAll<HTMLLIElement>('.item')];
+
+  // Restore filters from the URL, so a filtered view can be shared as a link.
+  const params = new URLSearchParams(location.search);
+  let cat = params.get('cat') ?? '';
+  q.value = params.get('q') ?? '';
+  lang.value = params.get('lang') ?? '';
+  sort.value = params.get('sort') ?? 'featured';
+  if (!chips.some((c) => c.dataset.cat === cat)) cat = '';
+
+  function apply() {
+    const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const el of items) {
+      const ok =
+        (!cat || el.dataset.cats!.split(' ').includes(cat)) &&
+        (!lang.value || el.dataset.lang === lang.value) &&
+        terms.every((t) => el.dataset.search!.includes(t));
+      el.hidden = !ok;
+      if (ok) shown++;
+    }
+    const key = sort.value;
+    const sorted = [...items].sort((a, b) =>
+      key === 'name'
+        ? a.dataset.name!.localeCompare(b.dataset.name!)
+        : key === 'recent'
+          ? (b.dataset.pushed || '0').localeCompare(a.dataset.pushed || '0')
+          : Number(a.dataset.order) - Number(b.dataset.order),
+    );
+    grid.append(...sorted);
+
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === cat)));
+    count.textContent = `${shown} ${shown === 1 ? 'project' : 'projects'}`;
+    empty.hidden = shown > 0;
+
+    const next = new URLSearchParams();
+    if (cat) next.set('cat', cat);
+    if (q.value.trim()) next.set('q', q.value.trim());
+    if (lang.value) next.set('lang', lang.value);
+    if (sort.value !== 'featured') next.set('sort', sort.value);
+    const qs = next.toString();
+    history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+  }
+
+  chips.forEach((c) =>
+    c.addEventListener('click', () => {
+      cat = c.dataset.cat ?? '';
+      apply();
+    }),
+  );
+  q.addEventListener('input', apply);
+  lang.addEventListener('change', apply);
+  sort.addEventListener('change', apply);
+  apply();
+</script>

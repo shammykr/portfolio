@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly external link check, so a deleted repo or dead demo is noticed.
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type check, catalog check, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npm run check
+      - run: npm run build:offline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  e2e:
+    name: End-to-end and accessibility tests
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+
+  links:
+    name: Link check
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Serve the build
+        run: |
+          npx astro preview --port 4321 &
+          npx wait-on http://localhost:4321/portfolio/
+      - name: Internal links
+        run: npm run links
+      - name: External links (weekly and on demand)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm run links:external
+
+  performance:
+    name: Performance budget (web-perf-guardrail)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      # The site's performance is checked with another project of mine:
+      # https://github.com/shammykr/web-perf-guardrail
+      - uses: actions/checkout@v4
+        with:
+          repository: shammykr/web-perf-guardrail
+          path: .wpg
+      - name: Build web-perf-guardrail
+        working-directory: .wpg
+        run: npm ci && npm run build
+      - name: Serve the build
+        run: |
+          npx astro preview --port 4321 &
+          npx wait-on http://localhost:4321/portfolio/
+      - name: Audit pages against the budget
+        run: |
+          label="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          for path in "" projects/ projects/streaming-relay/; do
+            node .wpg/dist/cli.js audit "http://localhost:4321/portfolio/${path}" \
+              --label "$label" --budget perf-budget.json --db perf.db
+          done
+      - name: Build the report
+        if: always()
+        run: node .wpg/dist/cli.js report --budget perf-budget.json --db perf.db --out perf-report.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-report
+          path: |
+            perf-report.html
+            perf.db

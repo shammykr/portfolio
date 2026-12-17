@@ -1,0 +1,62 @@
+---
+import Icon from './Icon.astro';
+import { profile } from '../data/site';
+import github from '../data/generated/github.json';
+import { formatMonth } from '../lib/text';
+---
+
+<footer class="footer container">
+  <div class="cta card">
+    <div>
+      <h2>Let's talk</h2>
+      <p>I'm looking for full-time software engineering roles starting in 2027. The fastest way to reach me is email.</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn primary" href={`mailto:${profile.email}`}><Icon name="mail" size={16} /> {profile.email}</a>
+      <a class="btn" href={profile.linkedin} rel="noopener"><Icon name="linkedin" size={16} /> LinkedIn</a>
+      <a class="btn" href={profile.github} rel="noopener"><Icon name="github" size={16} /> GitHub</a>
+    </div>
+  </div>
+  <p class="fine">
+    Built with Astro and deployed to GitHub Pages. Project data synced from GitHub on {formatMonth(github.fetchedAt)}.{' '}
+    <a href="https://github.com/shammykr/portfolio" rel="noopener">Source</a>
+  </p>
+</footer>
+
+<style>
+  .footer {
+    padding-block: 40px 48px;
+  }
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 32px;
+  }
+  .cta h2 {
+    font-size: 1.5rem;
+    margin-bottom: 6px;
+  }
+  .cta p {
+    margin: 0;
+    color: var(--text-dim);
+    max-width: 52ch;
+  }
+  .cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .fine a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .fine {
+    margin-top: 24px;
+    color: var(--text-faint);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+</style>
